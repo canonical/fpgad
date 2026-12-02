@@ -1,32 +1,32 @@
 root:
   owners:
-    - talhaHavadar
+    - IsaacJT
 scripts:
   owners:
-    - talhaHavadar
+    - IsaacJT
 app:
   owners:
-    - talhaHavadar
+    - IsaacJT
 comm:
   owners:
-    - talhaHavadar
+    - IsaacJT
 dbus:
   owners:
     - artiepoole
-    - talhaHavadar
+    - IsaacJT
 platforms:
   owners:
-    - talhaHavadar
+    - IsaacJT
     - artiepoole
 softeners:
   owners:
-    - talhaHavadar
+    - IsaacJT
 workflows:
   owners:
-    - talhaHavadar
+    - IsaacJT
 cli:
   owners:
-    - talhaHavadar
+    - IsaacJT
     - artiepoole
 docs:
   owners:
@@ -40,13 +40,13 @@ tests:
 snapcraft:
   owners:
     - artiepoole
-    - talhaHavadar
+    - IsaacJT
 daemon:
   owners:
     - artiepoole
-    - talhaHavadar
+    - IsaacJT
 proxies:
   owners:
     - artiepoole
-    - talhaHavadar
+    - IsaacJT
     - Sinan-Karakaya
