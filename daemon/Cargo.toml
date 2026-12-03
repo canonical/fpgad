@@ -32,4 +32,4 @@ fpgad_proxies = { workspace = true }
 
 [dev-dependencies]
 googletest = "0.14.2"
-rstest = "0.26.1"
+rstest = "0.29.0"
