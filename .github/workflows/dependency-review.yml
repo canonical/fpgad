@@ -1,0 +1,19 @@
+name: Dependency review
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write # post the review summary as a PR comment
+concurrency:
+  group: dependency-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          fail-on-scopes: runtime
+          comment-summary-in-pr: always
+          show-patched-versions: true
