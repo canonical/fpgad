@@ -17,7 +17,7 @@ on:
         default: false
         type: boolean
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: release-${{ github.ref_name || github.event.inputs.version }}
   cancel-in-progress: false
@@ -134,6 +134,8 @@ jobs:
     name: Publish GitHub release
     runs-on: ubuntu-latest
     environment: gh-release
+    permissions:
+      contents: write # gh release create
     needs:
       - metadata
       - build
