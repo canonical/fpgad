@@ -8,6 +8,9 @@ ignore-merge-commits=false
 ignore-fixup-commits=false
 ignore-squash-commits=false
 
+# Use 'search' regex semantics (future gitlint default); our regexes are anchored
+regex-style-search=true
+
 contrib = contrib-body-requires-signed-off-by,CC1
 
 # Enable debug mode (prints more output). Disabled by default
@@ -34,3 +37,8 @@ line-length=120
 [title-must-not-contain-word]
 words=wip
 
+# Dependabot's generated commit bodies can't be made to fit our rules (e.g. long
+# compare URLs), so skip its commits regardless of who triggered the CI run.
+[ignore-by-author-name]
+regex=^dependabot\[bot\]$
+ignore=all
