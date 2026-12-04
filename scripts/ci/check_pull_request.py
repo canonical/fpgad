@@ -62,7 +62,7 @@ def get_components_from_commits(refspec: str) -> List[str]:
     shas = get_shas(refspec)
 
     with open(".git_components.yaml", "r") as f:
-        components = yaml.load(f.read(), Loader=yaml.Loader)
+        components = yaml.safe_load(f)
         components = set(components.keys())
         all_components = set()
         for sha in shas:
@@ -91,7 +91,7 @@ def get_component_owners(component_name: str) -> List[str]:
 
     """
     with open(".git_components.yaml", "r") as f:
-        components = yaml.load(f.read(), Loader=yaml.Loader)
+        components = yaml.safe_load(f)
         component = components[component_name]
         if component:
             return component["owners"]
