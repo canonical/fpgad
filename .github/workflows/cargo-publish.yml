@@ -48,11 +48,11 @@ jobs:
           fetch-depth: 0
       - name: Validate version and mode
         shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
-
-          VERSION="${{ inputs.version }}"
-          MODE="${{ inputs.mode }}"
 
           if [[ "${MODE}" != "dry-run" && "${MODE}" != "publish" ]]; then
             echo "::error::Mode must be either 'dry-run' or 'publish'."
@@ -68,10 +68,10 @@ jobs:
         shell: bash
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
 
-          MODE="${{ inputs.mode }}"
           PUBLISH_ARGS=(--manifest-path Cargo.toml --workspace --locked)
 
           if [[ "${MODE}" == "dry-run" ]]; then

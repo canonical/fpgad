@@ -39,6 +39,7 @@ jobs:
           VERSION: ${{ inputs.version || github.ref_name }}
           COMMIT_SHA: ${{ inputs.commit_sha || github.sha }}
           TAG_NAME: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         shell: bash
         run: |
           set -euo pipefail
@@ -55,7 +56,7 @@ jobs:
           fi
 
           COMMIT_SHA="$(git rev-parse "${COMMIT_SHA}^{commit}")"
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]] && git rev-parse -q --verify "refs/tags/${TAG_NAME}" >/dev/null; then
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]] && git rev-parse -q --verify "refs/tags/${TAG_NAME}" >/dev/null; then
             TAG_COMMIT_SHA="$(git rev-parse "refs/tags/${TAG_NAME}^{commit}")"
             if [[ "${TAG_COMMIT_SHA}" != "${COMMIT_SHA}" ]]; then
               echo "::error::Tag '${TAG_NAME}' already exists and points to ${TAG_COMMIT_SHA}, not ${COMMIT_SHA}."
@@ -65,8 +66,8 @@ jobs:
 
           python scripts/ci/check_version_bump.py validate --expected-version "${VERSION}" --ref "${COMMIT_SHA}"
 
-          if ! git merge-base --is-ancestor "${COMMIT_SHA}" "origin/${{ github.event.repository.default_branch }}"; then
-            echo "::error::Commit ${COMMIT_SHA} is not on ${{ github.event.repository.default_branch }}. Releases must target the default branch."
+          if ! git merge-base --is-ancestor "${COMMIT_SHA}" "origin/${DEFAULT_BRANCH}"; then
+            echo "::error::Commit ${COMMIT_SHA} is not on ${DEFAULT_BRANCH}. Releases must target the default branch."
             exit 1
           fi
 
@@ -97,6 +98,9 @@ jobs:
           cargo build --workspace --release --locked --all-features
       - name: Package artifacts
         shell: bash
+        env:
+          VERSION: ${{ needs.metadata.outputs.version }}
+          ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
 
@@ -105,7 +109,7 @@ jobs:
           cp target/release/fpgad_cli dist/
           chmod +x dist/fpgad dist/fpgad_cli
 
-          ARCHIVE_NAME="fpgad-${{ needs.metadata.outputs.version }}-linux-${{ matrix.arch }}.tar.gz"
+          ARCHIVE_NAME="fpgad-${VERSION}-linux-${ARCH}.tar.gz"
           CHECKSUM_NAME="${ARCHIVE_NAME}.sha256"
 
           tar -czf "${ARCHIVE_NAME}" -C dist fpgad fpgad_cli
@@ -155,6 +159,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ needs.metadata.outputs.commit_sha }}
+          TAG_NAME: ${{ needs.metadata.outputs.tag_name }}
         run: |
           set -euo pipefail
 
@@ -165,10 +171,10 @@ jobs:
           fi
 
           RELEASE_ARGS=(
-            --target "${{ needs.metadata.outputs.commit_sha }}"
+            --target "${COMMIT_SHA}"
             --generate-notes
           )
 
-          gh release create "${{ needs.metadata.outputs.tag_name }}" \
+          gh release create "${TAG_NAME}" \
             "${ASSETS[@]}" \
             "${RELEASE_ARGS[@]}"

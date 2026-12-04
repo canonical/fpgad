@@ -25,7 +25,7 @@ jobs:
       - name: Check Signatures
         run: |
           failed_commits=()
-          for rev in $(git rev-list origin/${{ github.base_ref }}..HEAD --skip 1);
+          for rev in $(git rev-list "origin/${GITHUB_BASE_REF}..HEAD" --skip 1);
           do
               result=$(git -c log.showSignature=false show $rev --pretty="%G? %GS" --quiet)
 
@@ -60,7 +60,7 @@ jobs:
           echo "::endgroup::"
 
           failed_commits=()
-          commits="$(git rev-list origin/${{ github.base_ref }}..HEAD --skip 1 | paste -s -d,)"
+          commits="$(git rev-list "origin/${GITHUB_BASE_REF}..HEAD" --skip 1 | paste -s -d,)"
           IFS=','
           for  commit in $commits; do
             echo "::group::$commit"
@@ -102,7 +102,7 @@ jobs:
           pip install ruff==0.11.3
           echo "::endgroup::"
 
-          changed_python_files=$(git diff --name-only --diff-filter=ACMRTUXB origin/${{ github.base_ref }} | grep -E "\.py$" || true)
+          changed_python_files=$(git diff --name-only --diff-filter=ACMRTUXB "origin/${GITHUB_BASE_REF}" | grep -E "\.py$" || true)
           if [ -z $changed_python_files ]; then
             echo "✅ No changed python files to check."
             exit 0
@@ -156,7 +156,7 @@ jobs:
         run: |
           set -e
           # Check if any .rs files in <package>/src/ directories have been modified
-          changed_rust_files=$(git diff --name-only --diff-filter=ACMRTUXB origin/${{ github.base_ref }} | grep -E "^(daemon|cli|fpgad_macros)/src/.*\.rs$" || true)
+          changed_rust_files=$(git diff --name-only --diff-filter=ACMRTUXB "origin/${GITHUB_BASE_REF}" | grep -E "^(daemon|cli|fpgad_macros)/src/.*\.rs$" || true)
 
           if [ -z "$changed_rust_files" ]; then
             echo "✅ No Rust source files modified - version bump not required."

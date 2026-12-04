@@ -53,9 +53,11 @@ jobs:
           secret-key: ${{ secrets.TF_SECRET_KEY }}
       - name: Fetch and Display Artifacts
         shell: bash
+        env:
+          TF_JOB_ID: ${{ steps.submit.outputs.id }}
         run: |
           echo "::group::retrieve llvm-cov artifacts"
-            testflinger artifacts ${{steps.submit.outputs.id }}
+            testflinger artifacts "${TF_JOB_ID}"
             tar -xvzf artifacts.tgz
           echo "::endgroup::"
 
@@ -71,8 +73,10 @@ jobs:
           path: artifacts/*
       - name: Report test status
         shell: bash
+        env:
+          SUBMIT_OUTCOME: ${{ steps.submit.outcome }}
         run: |
-          if [ "${{ steps.submit.outcome }}" != "success" ]; then
+          if [ "${SUBMIT_OUTCOME}" != "success" ]; then
             echo "::error::test job didn't complete successfully"
             exit 1
           fi
@@ -100,6 +104,9 @@ jobs:
         id: snapcraft
       - name: Package snap and components
         id: package-snap
+        env:
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
+          ARCH: ${{ matrix.architecture }}
         run: |
           echo "::group::Listing snap and component files"
           echo "Snap files:"
@@ -110,9 +117,6 @@ jobs:
           echo "::endgroup::"
 
           echo "::group::Packaging snap and component files"
-          # Collect snap file
-          SNAP_FILE="${{ steps.snapcraft.outputs.snap }}"
-
           # Find component files - must exist
           COMP_FILES=$(find . -maxdepth 1 -name "*.comp" -type f)
           if [ -z "$COMP_FILES" ]; then
@@ -121,7 +125,7 @@ jobs:
           fi
 
           # Create tarball with snap and components
-          PACKAGE="fpgad-${{ matrix.architecture }}-snap-package.tar.gz"
+          PACKAGE="fpgad-${ARCH}-snap-package.tar.gz"
           tar -czvf "$PACKAGE" "$SNAP_FILE" $COMP_FILES
           echo "Created tarball: $PACKAGE"
           echo "package_path=$(pwd)/$PACKAGE" >> $GITHUB_OUTPUT
@@ -195,9 +199,11 @@ jobs:
           secret-key: ${{ secrets.TF_SECRET_KEY }}
       - name: Fetch and Display Artifacts
         shell: bash
+        env:
+          TF_JOB_ID: ${{ steps.submit.outputs.id }}
         run: |
           echo "::group::retrieving snap test artifacts"
-            testflinger artifacts ${{steps.submit.outputs.id }}
+            testflinger artifacts "${TF_JOB_ID}"
             tar -xvzf artifacts.tgz
           echo "::endgroup::"
 
@@ -213,8 +219,10 @@ jobs:
           path: artifacts/*
       - name: Report test status
         shell: bash
+        env:
+          SUBMIT_OUTCOME: ${{ steps.submit.outcome }}
         run: |-
-          if [ "${{ steps.submit.outcome }}" != "success" ]; then
+          if [ "${SUBMIT_OUTCOME}" != "success" ]; then
             echo "::error::test job didn't complete successfully"
             exit 1
           fi
