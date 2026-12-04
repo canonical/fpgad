@@ -1,0 +1,9 @@
+# .reposcan-ignore: suppressions for canonical/reposcan findings
+#   <tool>  <ruleId>  <path-glob>  [content-regex]
+# See https://github.com/canonical/reposcan/blob/main/docs/how-to/ignore-findings.md
+
+# The manual release/publish workflows take the version, commit SHA and mode as
+# workflow_dispatch inputs on purpose (maintainer re-runs of a failed release).
+# Inputs are only ever passed to scripts via env and validated before use.
+checkov  CKV_GHA_7  .github/workflows/release.yml
+checkov  CKV_GHA_7  .github/workflows/cargo-publish.yml
