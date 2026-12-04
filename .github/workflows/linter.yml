@@ -1,6 +1,8 @@
 name: Code Formatting Check
 on:
   pull_request:
+permissions:
+  contents: read
 jobs:
   git-commit-check:
     name: Check Git Commit Formatting

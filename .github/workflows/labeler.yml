@@ -10,6 +10,8 @@ on:
       - ready_for_review
     branches:
       - main
+permissions:
+  contents: read
 jobs:
   labeler:
     permissions:
