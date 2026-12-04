@@ -17,7 +17,7 @@ on:
         default: false
         type: boolean
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: release-${{ github.ref_name || github.event.inputs.version }}
   cancel-in-progress: false
@@ -30,8 +30,9 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       commit_sha: ${{ steps.meta.outputs.commit_sha }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Resolve and validate release inputs
         id: meta
@@ -39,6 +40,7 @@ jobs:
           VERSION: ${{ inputs.version || github.ref_name }}
           COMMIT_SHA: ${{ inputs.commit_sha || github.sha }}
           TAG_NAME: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         shell: bash
         run: |
           set -euo pipefail
@@ -55,7 +57,7 @@ jobs:
           fi
 
           COMMIT_SHA="$(git rev-parse "${COMMIT_SHA}^{commit}")"
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]] && git rev-parse -q --verify "refs/tags/${TAG_NAME}" >/dev/null; then
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]] && git rev-parse -q --verify "refs/tags/${TAG_NAME}" >/dev/null; then
             TAG_COMMIT_SHA="$(git rev-parse "refs/tags/${TAG_NAME}^{commit}")"
             if [[ "${TAG_COMMIT_SHA}" != "${COMMIT_SHA}" ]]; then
               echo "::error::Tag '${TAG_NAME}' already exists and points to ${TAG_COMMIT_SHA}, not ${COMMIT_SHA}."
@@ -65,8 +67,8 @@ jobs:
 
           python scripts/ci/check_version_bump.py validate --expected-version "${VERSION}" --ref "${COMMIT_SHA}"
 
-          if ! git merge-base --is-ancestor "${COMMIT_SHA}" "origin/${{ github.event.repository.default_branch }}"; then
-            echo "::error::Commit ${COMMIT_SHA} is not on ${{ github.event.repository.default_branch }}. Releases must target the default branch."
+          if ! git merge-base --is-ancestor "${COMMIT_SHA}" "origin/${DEFAULT_BRANCH}"; then
+            echo "::error::Commit ${COMMIT_SHA} is not on ${DEFAULT_BRANCH}. Releases must target the default branch."
             exit 1
           fi
 
@@ -87,8 +89,9 @@ jobs:
             arch: arm64
     needs: metadata
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          persist-credentials: false
           ref: ${{ needs.metadata.outputs.commit_sha }}
       - name: Build all release binaries
         shell: bash
@@ -97,6 +100,9 @@ jobs:
           cargo build --workspace --release --locked --all-features
       - name: Package artifacts
         shell: bash
+        env:
+          VERSION: ${{ needs.metadata.outputs.version }}
+          ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
 
@@ -105,13 +111,13 @@ jobs:
           cp target/release/fpgad_cli dist/
           chmod +x dist/fpgad dist/fpgad_cli
 
-          ARCHIVE_NAME="fpgad-${{ needs.metadata.outputs.version }}-linux-${{ matrix.arch }}.tar.gz"
+          ARCHIVE_NAME="fpgad-${VERSION}-linux-${ARCH}.tar.gz"
           CHECKSUM_NAME="${ARCHIVE_NAME}.sha256"
 
           tar -czf "${ARCHIVE_NAME}" -C dist fpgad fpgad_cli
           sha256sum "${ARCHIVE_NAME}" > "${CHECKSUM_NAME}"
       - name: Upload release assets
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-assets-${{ matrix.arch }}
           path: |
@@ -134,6 +140,8 @@ jobs:
     name: Publish GitHub release
     runs-on: ubuntu-latest
     environment: gh-release
+    permissions:
+      contents: write # gh release create
     needs:
       - metadata
       - build
@@ -141,18 +149,21 @@ jobs:
     if: ${{ always() && (inputs.skip_cargo == true || needs.cargo-publish.result == 'success') }}
     steps:
       - name: Checkout release commit
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          persist-credentials: false
           ref: ${{ needs.metadata.outputs.commit_sha }}
           fetch-depth: 0
       - name: Download release assets
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: ./release-assets
       - name: Create GitHub release with gh CLI
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ needs.metadata.outputs.commit_sha }}
+          TAG_NAME: ${{ needs.metadata.outputs.tag_name }}
         run: |
           set -euo pipefail
 
@@ -163,10 +174,10 @@ jobs:
           fi
 
           RELEASE_ARGS=(
-            --target "${{ needs.metadata.outputs.commit_sha }}"
+            --target "${COMMIT_SHA}"
             --generate-notes
           )
 
-          gh release create "${{ needs.metadata.outputs.tag_name }}" \
+          gh release create "${TAG_NAME}" \
             "${ASSETS[@]}" \
             "${RELEASE_ARGS[@]}"

@@ -44,7 +44,7 @@ class TitleStartsWithComponent(LineRule):
 
         title_components = title_sections[:-1]
         with open(".git_components.yaml", "r") as f:
-            components = yaml.load(f.read(), Loader=yaml.Loader)
+            components = yaml.safe_load(f)
             components = list(components.keys())
             components.extend(self.options["components"].value)
             for title_component in title_components:

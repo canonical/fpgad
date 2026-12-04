@@ -1,0 +1,25 @@
+name: reposcan
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  security-events: write # upload SARIF to the code-scanning pane
+  pull-requests: write # post the results summary as a PR comment
+concurrency:
+  group: reposcan-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history so the secrets scan (history mode) has commits
+          persist-credentials: false
+      - uses: canonical/reposcan@760e06d3db4a95bba2697fd586aa815975682428 # v0.2.1
+        with:
+          fail-on: warning
+          pr-comment: true

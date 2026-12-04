@@ -1,16 +1,19 @@
 name: Code Formatting Check
 on:
   pull_request:
+permissions:
+  contents: read
 jobs:
   git-commit-check:
     name: Check Git Commit Formatting
     runs-on: ubuntu-latest
     if: github.actor != 'dependabot[bot]'
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.14'
       - name: Install Python Dependencies
@@ -23,7 +26,7 @@ jobs:
       - name: Check Signatures
         run: |
           failed_commits=()
-          for rev in $(git rev-list origin/${{ github.base_ref }}..HEAD --skip 1);
+          for rev in $(git rev-list "origin/${GITHUB_BASE_REF}..HEAD" --skip 1);
           do
               result=$(git -c log.showSignature=false show $rev --pretty="%G? %GS" --quiet)
 
@@ -58,7 +61,7 @@ jobs:
           echo "::endgroup::"
 
           failed_commits=()
-          commits="$(git rev-list origin/${{ github.base_ref }}..HEAD --skip 1 | paste -s -d,)"
+          commits="$(git rev-list "origin/${GITHUB_BASE_REF}..HEAD" --skip 1 | paste -s -d,)"
           IFS=','
           for  commit in $commits; do
             echo "::group::$commit"
@@ -83,8 +86,9 @@ jobs:
     name: Check Python Code Formatting
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Install Dependencies
         run: |
@@ -100,7 +104,7 @@ jobs:
           pip install ruff==0.11.3
           echo "::endgroup::"
 
-          changed_python_files=$(git diff --name-only --diff-filter=ACMRTUXB origin/${{ github.base_ref }} | grep -E "\.py$" || true)
+          changed_python_files=$(git diff --name-only --diff-filter=ACMRTUXB "origin/${GITHUB_BASE_REF}" | grep -E "\.py$" || true)
           if [ -z $changed_python_files ]; then
             echo "✅ No changed python files to check."
             exit 0
@@ -129,8 +133,10 @@ jobs:
     name: Check YAML Formatting
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version: '>=1.21.0'
       - name: Run yamlfmt
@@ -146,15 +152,16 @@ jobs:
     name: Check Version Bump for Rust Changes
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Ensure version is bumped if there are any rust changes
         id: check-rust-changes
         run: |
           set -e
           # Check if any .rs files in <package>/src/ directories have been modified
-          changed_rust_files=$(git diff --name-only --diff-filter=ACMRTUXB origin/${{ github.base_ref }} | grep -E "^(daemon|cli|fpgad_macros)/src/.*\.rs$" || true)
+          changed_rust_files=$(git diff --name-only --diff-filter=ACMRTUXB "origin/${GITHUB_BASE_REF}" | grep -E "^(daemon|cli|fpgad_macros)/src/.*\.rs$" || true)
 
           if [ -z "$changed_rust_files" ]; then
             echo "✅ No Rust source files modified - version bump not required."
@@ -171,7 +178,9 @@ jobs:
     env:
       RUSTFLAGS: -Dwarnings
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
       - name: Run clippy
         run: |
           echo "::group::cargo clippy output"

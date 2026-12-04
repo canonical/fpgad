@@ -2,6 +2,8 @@ name: Run integration tests on a DUT via testflinger
 on:
   workflow_dispatch:
   pull_request:
+permissions:
+  contents: read
 jobs:
   binary-integration-tests:
     name: Build and Test the Daemon Binary on DUT
@@ -13,7 +15,9 @@ jobs:
     if: ${{ !github.event.pull_request.draft }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
       - name: Install dependencies
         shell: bash
         run: |
@@ -42,7 +46,7 @@ jobs:
           echo "test_path=job.yaml" >> $GITHUB_OUTPUT
       - name: Submit TF job
         id: submit
-        uses: canonical/testflinger/.github/actions/submit@submit/v1.5.1
+        uses: canonical/testflinger/.github/actions/submit@80c369efaae1eec0d6b98c3d7a3417bdca7f9e2d # submit/v1.5.1
         continue-on-error: true
         with:
           poll: true
@@ -51,9 +55,11 @@ jobs:
           secret-key: ${{ secrets.TF_SECRET_KEY }}
       - name: Fetch and Display Artifacts
         shell: bash
+        env:
+          TF_JOB_ID: ${{ steps.submit.outputs.id }}
         run: |
           echo "::group::retrieve llvm-cov artifacts"
-            testflinger artifacts ${{steps.submit.outputs.id }}
+            testflinger artifacts "${TF_JOB_ID}"
             tar -xvzf artifacts.tgz
           echo "::endgroup::"
 
@@ -63,14 +69,16 @@ jobs:
             echo "::endgroup::"
           done
       - name: Upload artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: llvm-cov-artifacts
           path: artifacts/*
       - name: Report test status
         shell: bash
+        env:
+          SUBMIT_OUTCOME: ${{ steps.submit.outcome }}
         run: |
-          if [ "${{ steps.submit.outcome }}" != "success" ]; then
+          if [ "${SUBMIT_OUTCOME}" != "success" ]; then
             echo "::error::test job didn't complete successfully"
             exit 1
           fi
@@ -93,11 +101,16 @@ jobs:
           - architecture: arm64
             runner: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v6
-      - uses: canonical/action-build@v1.3.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: canonical/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
         id: snapcraft
       - name: Package snap and components
         id: package-snap
+        env:
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
+          ARCH: ${{ matrix.architecture }}
         run: |
           echo "::group::Listing snap and component files"
           echo "Snap files:"
@@ -108,9 +121,6 @@ jobs:
           echo "::endgroup::"
 
           echo "::group::Packaging snap and component files"
-          # Collect snap file
-          SNAP_FILE="${{ steps.snapcraft.outputs.snap }}"
-
           # Find component files - must exist
           COMP_FILES=$(find . -maxdepth 1 -name "*.comp" -type f)
           if [ -z "$COMP_FILES" ]; then
@@ -119,12 +129,12 @@ jobs:
           fi
 
           # Create tarball with snap and components
-          PACKAGE="fpgad-${{ matrix.architecture }}-snap-package.tar.gz"
+          PACKAGE="fpgad-${ARCH}-snap-package.tar.gz"
           tar -czvf "$PACKAGE" "$SNAP_FILE" $COMP_FILES
           echo "Created tarball: $PACKAGE"
           echo "package_path=$(pwd)/$PACKAGE" >> $GITHUB_OUTPUT
           echo "::endgroup::"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload-snap
         with:
           name: snap-fpgad-${{ matrix.architecture }}-${{ github.event.pull_request != null && github.event.pull_request.head.sha || 'workflow-dispatch' }}
@@ -137,7 +147,9 @@ jobs:
     timeout-minutes: 3600
     steps:
       - name: checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
       - name: Install dependencies
         shell: bash
         run: |
@@ -149,7 +161,7 @@ jobs:
           echo "::endgroup::"
       - name: Download built snap
         id: download-snap
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: snap-fpgad-arm64-*
           merge-multiple: true
@@ -184,7 +196,7 @@ jobs:
           echo "test_path=job.yaml" >> $GITHUB_OUTPUT
       - name: Submit TF job
         id: submit
-        uses: canonical/testflinger/.github/actions/submit@rev263
+        uses: canonical/testflinger/.github/actions/submit@21af19583592bdb24924a75231e8401504d45b75 # rev263
         continue-on-error: true
         with:
           poll: true
@@ -193,9 +205,11 @@ jobs:
           secret-key: ${{ secrets.TF_SECRET_KEY }}
       - name: Fetch and Display Artifacts
         shell: bash
+        env:
+          TF_JOB_ID: ${{ steps.submit.outputs.id }}
         run: |
           echo "::group::retrieving snap test artifacts"
-            testflinger artifacts ${{steps.submit.outputs.id }}
+            testflinger artifacts "${TF_JOB_ID}"
             tar -xvzf artifacts.tgz
           echo "::endgroup::"
 
@@ -205,14 +219,16 @@ jobs:
             echo "::endgroup::"
           done
       - name: Upload artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: snap-testing-artifacts
           path: artifacts/*
       - name: Report test status
         shell: bash
+        env:
+          SUBMIT_OUTCOME: ${{ steps.submit.outcome }}
         run: |-
-          if [ "${{ steps.submit.outcome }}" != "success" ]; then
+          if [ "${SUBMIT_OUTCOME}" != "success" ]; then
             echo "::error::test job didn't complete successfully"
             exit 1
           fi
