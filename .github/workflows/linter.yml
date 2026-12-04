@@ -5,9 +5,7 @@ jobs:
   git-commit-check:
     name: Check Git Commit Formatting
     runs-on: ubuntu-latest
-    if: |
-      github.actor != 'renovate[bot]' &&
-      github.actor != 'dependabot[bot]'
+    if: github.actor != 'dependabot[bot]'
     steps:
       - uses: actions/checkout@v6
         with:
