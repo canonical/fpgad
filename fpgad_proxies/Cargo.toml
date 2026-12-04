@@ -15,4 +15,4 @@ categories = ["hardware-support", "embedded"]
 rustdoc-args = ["--document-private-items"]
 
 [dependencies]
-zbus = { version = "5.9.0", default-features = false, features = ["tokio"] }
+zbus = { version = "6.0.0", default-features = false, features = ["tokio"] }
