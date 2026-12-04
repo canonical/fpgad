@@ -15,7 +15,7 @@ jobs:
     if: ${{ !github.event.pull_request.draft }}
     steps:
       - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install dependencies
@@ -46,7 +46,7 @@ jobs:
           echo "test_path=job.yaml" >> $GITHUB_OUTPUT
       - name: Submit TF job
         id: submit
-        uses: canonical/testflinger/.github/actions/submit@80c369efaae1eec0d6b98c3d7a3417bdca7f9e2d # submit/v1.5.1
+        uses: canonical/testflinger/.github/actions/submit@257ef71c8042a41925d7185d46fc3171ea2112f5 # submit/v1.6.0
         continue-on-error: true
         with:
           poll: true
@@ -101,7 +101,7 @@ jobs:
           - architecture: arm64
             runner: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: canonical/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
@@ -147,7 +147,7 @@ jobs:
     timeout-minutes: 3600
     steps:
       - name: checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install dependencies
@@ -196,7 +196,7 @@ jobs:
           echo "test_path=job.yaml" >> $GITHUB_OUTPUT
       - name: Submit TF job
         id: submit
-        uses: canonical/testflinger/.github/actions/submit@21af19583592bdb24924a75231e8401504d45b75 # rev263
+        uses: canonical/testflinger/.github/actions/submit@80c369efaae1eec0d6b98c3d7a3417bdca7f9e2d # rev263
         continue-on-error: true
         with:
           poll: true
