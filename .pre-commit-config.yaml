@@ -1,10 +1,20 @@
 repos:
-  - repo: https://github.com/jorisroovers/gitlint
-    rev: v0.19.1
+  # gitlint is installed from PyPI rather than via its git repo: pre-commit's
+  # shallow clone breaks gitlint's VCS-based versioning at install time.
+  - repo: local
     hooks:
       - id: gitlint
+        name: gitlint
+        language: python
+        entry: gitlint
+        args:
+          - --staged
+          - --msg-filename
+        stages:
+          - commit-msg
         additional_dependencies:
-          - PyYAML==6.0.2
+          - gitlint==0.19.1
+          - PyYAML==6.0.3
   - repo: https://github.com/google/yamlfmt
     rev: v0.16.0
     hooks:
