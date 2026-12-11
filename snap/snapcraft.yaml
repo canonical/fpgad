@@ -218,3 +218,6 @@ parts:
     source: component-hooks
     organize:
       dfx-mgr/*: (component/dfx-mgr)/meta/hooks/
+layout:
+  /etc/dfx-mgrd:
+    bind: $SNAP_COMMON/etc/dfx-mgrd
