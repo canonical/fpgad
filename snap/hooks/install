@@ -1,0 +1,5 @@
+#!/bin/bash
+set -e
+
+# Create dfx-mgrd configuration directory
+install -dm0755 "${SNAP_COMMON}"/etc/dfx-mgrd

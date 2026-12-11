@@ -146,26 +146,12 @@ parts:
       - daemon
     rust-channel: 'stable'
   dfx-mgr:
-    plugin: nil
+    plugin: dump
+    source: dfx-mgr
     stage-packages:
       - dfx-mgr
-    override-build: |
-      craftctl default
-      rm -rf "$CRAFT_PART_INSTALL/var"
-    # TODO(Sinan): Try using $SNAP_DATA here? Might work!
-    override-stage: |
-      craftctl default
-      cat << 'EOF' > daemon.conf
-      {
-        "firmware_location": [
-          "/var/snap/fpgad/current/provider-content/"
-        ]
-      }
-      EOF
     organize:
-      # move everything, including the staged packages
       "*": (component/dfx-mgr)
-      daemon.conf: (component/dfx-mgr)
   cli_wrapper:
     plugin: dump
     source: snap/wrapper
@@ -213,3 +199,11 @@ parts:
     source: scripts
     organize:
       "test_wrapper.sh": bin/test_wrapper.sh
+  component-hooks:
+    plugin: dump
+    source: component-hooks
+    organize:
+      dfx-mgr/*: (component/dfx-mgr)/meta/hooks/
+layout:
+  /etc/dfx-mgrd:
+    bind: $SNAP_COMMON/etc/dfx-mgrd
