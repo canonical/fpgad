@@ -8,6 +8,8 @@ echo "    --- Removing fpgad that was installed from snap store"
 sudo snap remove fpgad --purge
 echo "    --- Removing dfx-mgr"
 sudo apt remove -y dfx-mgr || true
+echo "    --- Update snapd"
+sudo snap refresh snapd
 echo "    --- Ensuring snapd is not too busy"
 # Otherwise attempting to make connections will error due to, e.g., `error: snap "snapd" has "auto-refresh" change in progress`
 while sudo snap debug state /var/lib/snapd/state.json | grep -qE 'Doing|Undoing|Waiting'; do
@@ -118,4 +120,3 @@ echo "INFO: Done running snap test script"
 
 # Exit with the test exit code to signal success/failure
 exit $TEST_EXIT_CODE
-
